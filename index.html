@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menü</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta name="theme-color" content="#F26B1F">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="wrap">
+  <header><h1 id="name">Menü</h1><span class="table" id="table" hidden></span></header>
+  <div class="note" id="note" hidden></div>
+  <input class="search" id="q" type="search" placeholder="Menüde ara" aria-label="Menüde ara" autocomplete="off">
+</div>
+<nav aria-label="Kategoriler"><div class="wrap" id="cats"></div></nav>
+<main class="wrap" id="list" aria-live="polite"><div class="empty">Menü yükleniyor…</div></main>
+<footer>Fiyatlara KDV dahildir</footer>
+<script src="demo.js?v=1"></script>
+<script>
+/* Renstek Menu — QR ile açılan menü. Ürün ve fiyatlar Renstek POS'tan, sunucunun /api/menu adresinden gelir.
+   Sunucu dışında (canlı demo) örnek menü gösterilir. */
+const VERSION = '0.1.0';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const low = s => String(s).toLocaleLowerCase('tr');
+const money = n => '₺' + (+n || 0).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+const tableId = new URLSearchParams(location.search).get('masa');
+const isDemo = location.hostname.endsWith('.github.io') || location.protocol === 'file:';
+let M = null, last = '';
+
+function item(p) {
+  const info = [p.ing.join(', '), p.vars.length ? 'Seçenekler: ' + p.vars.join(', ') : ''].filter(Boolean);
+  return `<li class="${p.on ? '' : 'off'}"><div><b>${esc(p.n)}</b>${info.map(x => `<small>${esc(x)}</small>`).join('')}</div><span class="price">${p.on ? money(p.price) : 'Tükendi'}</span></li>`;
+}
+function render() {
+  const q = low($('#q').value.trim());
+  const hit = p => !q || low([p.n, ...p.ing, ...p.vars].join(' ')).includes(q);
+  const groups = M.cats.map(c => ({ c, ps: M.prods.filter(p => p.cat === c.id && hit(p)) })).filter(g => g.ps.length);
+  $('#cats').innerHTML = groups.map(g => `<button data-c="${esc(g.c.id)}">${esc(g.c.n)}</button>`).join('');
+  $('#list').innerHTML = groups.map(g => `<section id="c-${esc(g.c.id)}"><h2>${esc(g.c.n)}</h2><ul>${g.ps.map(item).join('')}</ul></section>`).join('')
+    || `<div class="empty">${q ? 'Aramanıza uyan ürün yok' : 'Menü henüz hazırlanmadı'}</div>`;
+  mark();
+}
+/* ekranda görünen kategori üstteki şeritte işaretlenir */
+function mark() {
+  const secs = [...document.querySelectorAll('section')]; if (!secs.length) return;
+  const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && scrollY > 0;
+  const cur = end ? secs[secs.length - 1] : secs.filter(s => s.getBoundingClientRect().top < 90).pop() || secs[0];
+  document.querySelectorAll('nav button').forEach(b => {
+    const on = 'c-' + b.dataset.c === cur.id;
+    if (on && b.getAttribute('aria-current') !== 'true') { const n = $('#cats'); n.scrollTo({ left: b.offsetLeft - n.offsetLeft - 40 }); }
+    b.setAttribute('aria-current', on);
+  });
+}
+function show(m) {
+  const j = JSON.stringify(m); if (j === last) return; last = j; M = m;
+  $('#name').textContent = m.name || 'Menü'; document.title = (m.name ? m.name + ' · ' : '') + 'Menü';
+  const t = tableId && m.tables.find(x => x.id === tableId);
+  $('#table').hidden = !t; if (t) $('#table').textContent = 'Masa ' + t.n;
+  render();
+}
+async function load() {
+  if (isDemo) { show(DEMO_MENU); $('#note').hidden = false; $('#note').textContent = 'Örnek menü: gerçek ürün ve fiyatlar Renstek POS\'tan gelir.'; return; }
+  try {
+    const r = await fetch('/api/menu', { cache: 'no-store' }); if (!r.ok) throw 0;
+    show(await r.json()); $('#note').hidden = true;
+  } catch (e) {
+    if (M) { $('#note').hidden = false; $('#note').textContent = 'Bağlantı koptu. Fiyatlar güncel olmayabilir.'; }
+    else $('#list').innerHTML = '<div class="empty">Menüye ulaşılamadı. İşletmenin Wi-Fi ağına bağlı olduğunuzdan emin olun; sayfa kendiliğinden yeniden dener.</div>';
+  }
+}
+$('#q').addEventListener('input', () => M && render());
+$('#cats').addEventListener('click', e => { const b = e.target.closest('button'); if (b) document.getElementById('c-' + b.dataset.c).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+addEventListener('scroll', mark, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(() => { if (!document.hidden) load(); }, 30000);   // fiyat ve "tükendi" değişiklikleri
+load();
+</script>
+</body>
+</html>

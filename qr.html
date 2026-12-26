@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masa QR kodları · Renstek Menu</title>
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+.wrap{max-width:960px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+.bar label{display:grid;gap:4px;font-size:13px;color:var(--mut);flex:1 1 260px}
+.bar label.s{flex:0 1 200px}
+.bar input,.bar select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);padding:0 12px;font-size:15px;width:100%}
+.go{height:44px;border:0;border-radius:10px;background:#c94f08;color:#fff;font-weight:600;padding:0 20px;cursor:pointer}
+.go:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin:18px 0 40px}
+.qr{background:#fff;color:#111827;border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;break-inside:avoid;overflow-wrap:anywhere}
+.qr svg{display:block;width:100%;height:auto;margin:6px 0}
+.qr strong{display:block;font-size:20px;line-height:1.3}
+.qr span{display:block;font-size:13px;color:#4b5563}
+@media print{@page{margin:10mm}body{background:#fff}.no{display:none!important}.wrap{max-width:none;padding:0}.grid{grid-template-columns:repeat(3,1fr);gap:6mm;margin:0}.qr{border:1px dashed #9ca3af;border-radius:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="no"><h1>Masa QR kodları</h1></header>
+  <div class="bar no">
+    <label>Misafirin açacağı adres<input id="base" inputmode="url" spellcheck="false" autocomplete="off"></label>
+    <label class="s">Satış noktası<select id="outlet"></select></label>
+    <button class="go" id="print" disabled>Yazdır</button>
+  </div>
+  <div class="note no" id="note" hidden></div>
+  <main class="grid" id="grid"><div class="empty">Masalar yükleniyor…</div></main>
+</div>
+<script src="vendor/qrcode.js"></script>
+<script src="demo.js?v=1"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const isDemo = location.hostname.endsWith('.github.io') || location.protocol === 'file:';
+let M = null;
+function svg(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); }
+function base() { try { const u = new URL($('#base').value.trim()); return /^https?:$/.test(u.protocol) ? u : null; } catch (e) { return null; } }
+function render() {
+  const u = base(), o = $('#outlet').value, ts = M.tables.filter(t => !o || t.outlet === o);
+  const local = u && /^(localhost|127\.|\[::1\])/.test(u.hostname);
+  const msg = !u ? 'Adres http:// ile başlamalı, ör. http://192.168.1.40:3001/renstek-menu/'
+    : local ? 'Bu adres yalnızca bu bilgisayarda açılır. Sunucunun ağ adresini yazın (ör. 192.168.1.40).'
+    : isDemo ? 'Örnek masalar: kodlar canlı demoyu açar.' : 'Sunucunun IP adresi değişirse kodlar çalışmaz; modemden sunucuya sabit IP verin.';
+  $('#note').hidden = false; $('#note').textContent = msg;
+  const ok = u && !local && ts.length;
+  $('#print').disabled = !ok;
+  $('#grid').innerHTML = !ts.length ? '<div class="empty">Masa yok. Masaları sunucunun Kurulum sayfasında ekleyip POS\'u bir kez açın.</div>'
+    : !ok ? '' : ts.map(t => { const x = new URL(u); x.searchParams.set('masa', t.id); return `<div class="qr"><span>${esc(M.name)}</span>${svg(x.href)}<strong>Masa ${esc(t.n)}</strong><span>${esc(t.area)}</span><span>Menü için okutun</span></div>`; }).join('');
+}
+(async () => {
+  try { M = isDemo ? DEMO_MENU : await fetch('/api/menu', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }); }
+  catch (e) { $('#grid').innerHTML = '<div class="empty">Sunucuya ulaşılamadı. Sayfayı yenileyin.</div>'; return; }
+  const u = new URL('./', location.href); if (M.port) u.port = M.port;
+  $('#base').value = u.href;
+  $('#outlet').innerHTML = '<option value="">Hepsi</option>' + M.outlets.filter(o => M.tables.some(t => t.outlet === o.id)).map(o => `<option value="${esc(o.id)}">${esc(o.n)}</option>`).join('');
+  render();
+})();
+$('#base').oninput = $('#outlet').onchange = () => M && render();
+$('#print').onclick = () => print();
+</script>
+</body>
+</html>

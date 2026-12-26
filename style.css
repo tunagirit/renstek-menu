@@ -1,0 +1,28 @@
+:root{--brand:#F26B1F;--primary:#c94f08;--soft:#fff0e6;--on-soft:#8a3305;--bg:#f7f8fa;--card:#fff;--fg:#111827;--mut:#5b6472;--line:#e3e7ed;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--primary:#ff8a3d;--soft:#3a1f0e;--on-soft:#ffd3b5;--bg:#0d1117;--card:#141a22;--fg:#e6e9ef;--mut:#97a0ae;--line:#242c38;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{padding:22px 0 12px;display:flex;align-items:flex-start;gap:12px}
+h1{margin:0;font-size:24px;line-height:1.25;letter-spacing:-.02em;flex:1;overflow-wrap:anywhere}
+.table{background:var(--soft);color:var(--on-soft);border-radius:8px;padding:5px 11px;font-weight:600;white-space:nowrap}
+.note{background:var(--soft);color:var(--on-soft);border-radius:10px;padding:9px 13px;font-size:13.5px;margin-bottom:12px}
+.search{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 14px;font-size:16px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin-top:10px}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+nav .wrap::-webkit-scrollbar{display:none}
+nav button{flex:none;min-height:40px;border:0;border-radius:8px;background:transparent;color:var(--mut);padding:0 13px;font-weight:550;cursor:pointer}
+nav button[aria-current=true]{background:var(--fg);color:var(--bg)}
+section{scroll-margin-top:64px;padding-top:22px}
+h2{margin:0 0 8px;font-size:17px;letter-spacing:-.01em}
+ul{list-style:none;margin:0;padding:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+li{display:flex;gap:16px;justify-content:space-between;padding:13px 15px}
+li+li{border-top:1px solid var(--line)}
+li b{font-weight:600;overflow-wrap:anywhere}
+li small{display:block;color:var(--mut);font-size:13.5px}
+.price{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+li.off b,li.off .price{color:var(--mut);font-weight:500}
+.empty{text-align:center;color:var(--mut);padding:56px 16px}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:32px 0 40px}
